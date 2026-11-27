@@ -3,14 +3,26 @@ import { getStore } from "@netlify/blobs";
 const HOST_PIN = "1234";
 
 export default async (req) => {
-  const store = getStore("clase-diseno-juego");
+  // Lecturas fuertes: los votos y cambios aparecen inmediatamente para todos.
+  const store = getStore({
+    name: "clase-diseno-juego",
+    consistency: "strong"
+  });
 
-  const jsonResponse = (data, status = 200) =>
+  const jsonResponse = (data, status = 200, cacheable = false) =>
     new Response(JSON.stringify(data), {
       status,
       headers: {
         "Content-Type": "application/json",
-        "Cache-Control": "no-store"
+        // El navegador no conserva copias; solo se habilita la caché compartida
+        // de Netlify para el GET común de la sala.
+        "Cache-Control": "no-store",
+        ...(cacheable
+          ? {
+              "Netlify-CDN-Cache-Control":
+                "public, durable, max-age=1, stale-while-revalidate=1"
+            }
+          : {})
       }
     });
 
@@ -28,7 +40,9 @@ export default async (req) => {
       ).filter(Boolean);
 
       players.sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
-      return jsonResponse({ state, players });
+      // Esta respuesta es idéntica para todos los participantes, por eso puede
+      // reutilizarse brevemente en la CDN y evitar ejecutar la función por alumno.
+      return jsonResponse({ state, players }, 200, true);
     }
 
     if (req.method === "POST") {

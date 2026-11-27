@@ -498,3 +498,28 @@ button {
   background: #0f172a;
   color: #ffffff;
 }
+
+
+/* Selector entre generación individual y online cooperativa */
+.prompt-mode-selector {
+  margin: 10px 0 12px;
+  align-items: stretch;
+}
+
+.prompt-mode-btn {
+  flex: 1;
+  width: auto !important;
+  margin-top: 0 !important;
+  white-space: normal;
+}
+
+.prompt-help {
+  min-height: 42px;
+  line-height: 1.45;
+}
+
+@media (max-width: 560px) {
+  .prompt-mode-selector {
+    flex-direction: column;
+  }
+}

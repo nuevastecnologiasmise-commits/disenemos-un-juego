@@ -55,16 +55,23 @@
       </div>
 
       <div class="card">
-        <h2>Prompt generado para Claude</h2>
+        <h2>Generar el juego de la clase</h2>
         <p class="muted" style="margin-bottom: 10px;">
-          Copiá este prompt completo, pegalo en Claude para generar el <code>index.html</code> y arrastralo a <strong>Netlify Drop</strong>.
+          Elegí qué versión querés pedirle a la IA. La generación individual se conserva; la avanzada crea un proyecto completo para GitHub + Netlify.
         </p>
-        <textarea id="prompt-output" class="prompt-box" readonly></textarea>
+        <div class="row prompt-mode-selector" role="group" aria-label="Tipo de juego a generar">
+          <button type="button" id="individual-prompt-btn" class="btn-primary prompt-mode-btn" aria-pressed="true">Juego individual</button>
+          <button type="button" id="cooperative-prompt-btn" class="btn-secondary prompt-mode-btn" aria-pressed="false">Online cooperativo avanzado</button>
+        </div>
+        <p id="prompt-help" class="muted prompt-help">
+          Un único archivo HTML. Cada alumno juega individualmente desde su dispositivo.
+        </p>
+        <textarea id="prompt-output" class="prompt-box" readonly aria-label="Prompt generado"></textarea>
         <div class="row" style="margin-top: 12px;">
-          <button class="btn-primary" id="copy-prompt-btn" style="margin-top: 0;">Copiar Prompt Completo</button>
+          <button class="btn-primary" id="copy-prompt-btn" style="margin-top: 0;">Copiar prompt individual</button>
           <button class="btn-danger" id="reset-btn">Reiniciar Sala</button>
         </div>
-        <div id="copy-feedback" class="status-msg"></div>
+        <div id="copy-feedback" class="status-msg" aria-live="polite"></div>
       </div>
     </div>
   </div>

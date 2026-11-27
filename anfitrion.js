@@ -7,6 +7,45 @@ const pinScreen = document.getElementById("pin-screen");
 const hostPanel = document.getElementById("host-panel");
 const statusEl = document.getElementById("host-status");
 
+let currentPlayersForPrompt = [];
+let selectedPromptMode = "individual";
+
+function updatePromptOutput() {
+  const promptBox = document.getElementById("prompt-output");
+  if (!promptBox) return;
+  promptBox.value = selectedPromptMode === "cooperative"
+    ? buildOnlinePrompt(currentPlayersForPrompt)
+    : buildPrompt(currentPlayersForPrompt);
+
+  const individualBtn = document.getElementById("individual-prompt-btn");
+  const cooperativeBtn = document.getElementById("cooperative-prompt-btn");
+  const copyBtn = document.getElementById("copy-prompt-btn");
+  const help = document.getElementById("prompt-help");
+
+  individualBtn.className = `${selectedPromptMode === "individual" ? "btn-primary" : "btn-secondary"} prompt-mode-btn`;
+  cooperativeBtn.className = `${selectedPromptMode === "cooperative" ? "btn-primary" : "btn-secondary"} prompt-mode-btn`;
+  individualBtn.setAttribute("aria-pressed", String(selectedPromptMode === "individual"));
+  cooperativeBtn.setAttribute("aria-pressed", String(selectedPromptMode === "cooperative"));
+
+  if (selectedPromptMode === "cooperative") {
+    copyBtn.textContent = "Copiar prompt online cooperativo";
+    help.textContent = "Proyecto con varios archivos: sala compartida, puntaje de toda la clase y avance de ronda controlado por el docente. Se publica completo en GitHub + Netlify; no alcanza con subir solo un HTML.";
+  } else {
+    copyBtn.textContent = "Copiar prompt individual";
+    help.textContent = "Un único archivo HTML. Cada alumno juega individualmente desde su dispositivo.";
+  }
+}
+
+document.getElementById("individual-prompt-btn").addEventListener("click", () => {
+  selectedPromptMode = "individual";
+  updatePromptOutput();
+});
+
+document.getElementById("cooperative-prompt-btn").addEventListener("click", () => {
+  selectedPromptMode = "cooperative";
+  updatePromptOutput();
+});
+
 function unlockPanel(pin) {
   hostPin = pin;
   sessionStorage.setItem("host_pin", pin);
@@ -23,6 +62,8 @@ document.getElementById("pin-btn").onclick = () => {
 if (hostPin) {
   unlockPanel(hostPin);
 }
+
+updatePromptOutput();
 
 function renderBars(containerId, entries, totalPlayers, labelMapper = (x) => x) {
   const el = document.getElementById(containerId);
@@ -69,7 +110,9 @@ document.getElementById("copy-prompt-btn").onclick = async () => {
   const text = document.getElementById("prompt-output").value;
   await navigator.clipboard.writeText(text);
   const fb = document.getElementById("copy-feedback");
-  fb.textContent = "✓ ¡Prompt copiado al portapapeles! Ya podés pegarlo en Claude.";
+  fb.textContent = selectedPromptMode === "cooperative"
+    ? "✓ Prompt avanzado copiado. Pegalo en la IA y pedile que entregue todos los archivos, no solo el HTML."
+    : "✓ Prompt individual copiado. Ya podés pegarlo en Claude.";
   setTimeout(() => (fb.textContent = ""), 4000);
 };
 
@@ -161,9 +204,10 @@ async function refreshHost() {
     });
 
     // Prompt (solo actualizar si no está seleccionado por el usuario)
+    currentPlayersForPrompt = data.players;
     const promptBox = document.getElementById("prompt-output");
     if (document.activeElement !== promptBox) {
-      promptBox.value = buildPrompt(data.players);
+      updatePromptOutput();
     }
   } catch (err) {
     statusEl.textContent = "Error de conexión";
