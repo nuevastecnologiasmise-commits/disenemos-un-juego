@@ -10,13 +10,29 @@ if (!playerId) {
 let playerName = localStorage.getItem("juego_player_name") || "";
 let currentPhase = null;
 let lastData = null;
+let refreshRunning = false;
+let refreshQueued = false;
+let pollTimer = null;
+let joinInProgress = false;
+let lastJoinAt = 0;
 
 async function joinGame(name) {
   playerName = name.trim();
-  if (!playerName) return;
+  if (!playerName || joinInProgress) return;
+
+  // Evita repetir el POST si el GET todavía está mostrando una copia CDN
+  // anterior al alta del jugador (o si se toca dos veces el botón).
+  if (Date.now() - lastJoinAt < 8000) return;
+
+  joinInProgress = true;
+  lastJoinAt = Date.now();
   localStorage.setItem("juego_player_name", playerName);
-  await apiPost({ action: "join", playerId, name: playerName });
-  await refresh();
+  try {
+    await apiPost({ action: "join", playerId, name: playerName });
+    await refresh();
+  } finally {
+    joinInProgress = false;
+  }
 }
 
 function getMe(players) {
@@ -273,6 +289,13 @@ function updateDynamicLists(phase, data, me, results) {
 }
 
 async function refresh() {
+  // Si una consulta tarda, no iniciar otra encima: se encola una sola actualización.
+  if (refreshRunning) {
+    refreshQueued = true;
+    return;
+  }
+
+  refreshRunning = true;
   try {
     const data = await apiGet();
     lastData = data;
@@ -302,8 +325,37 @@ async function refresh() {
     }
   } catch (err) {
     statusEl.textContent = "Reconectando...";
+  } finally {
+    refreshRunning = false;
+    if (refreshQueued) {
+      refreshQueued = false;
+      void refresh();
+    }
   }
 }
 
-refresh();
-setInterval(refresh, 2500);
+// Consulta cada ~5 segundos (con variación aleatoria) y deja de consultar
+// cuando la pestaña está en segundo plano.
+function schedulePoll() {
+  clearTimeout(pollTimer);
+  if (document.hidden) return;
+
+  const delay = 3500 + Math.floor(Math.random() * 1000);
+  pollTimer = setTimeout(async () => {
+    await refresh();
+    schedulePoll();
+  }, delay);
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    clearTimeout(pollTimer);
+    pollTimer = null;
+  } else {
+    void refresh();
+    schedulePoll();
+  }
+});
+
+void refresh();
+schedulePoll();

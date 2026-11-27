@@ -65,7 +65,9 @@ const STYLE_OPTIONS = [
 ];
 
 async function apiGet() {
-  const res = await fetch(`${API_URL}?t=${Date.now()}`);
+  // URL estable para que todos los alumnos compartan la misma entrada de caché CDN.
+  // cache:"no-store" evita que cada navegador conserve datos viejos.
+  const res = await fetch(API_URL, { cache: "no-store" });
   if (!res.ok) throw new Error("Error al conectar con el servidor");
   return res.json();
 }

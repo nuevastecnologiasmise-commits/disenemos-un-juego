@@ -1,4 +1,7 @@
 let hostPin = sessionStorage.getItem("host_pin") || "";
+let hostRefreshRunning = false;
+let hostRefreshQueued = false;
+let hostPollTimer = null;
 
 const pinScreen = document.getElementById("pin-screen");
 const hostPanel = document.getElementById("host-panel");
@@ -9,7 +12,8 @@ function unlockPanel(pin) {
   sessionStorage.setItem("host_pin", pin);
   pinScreen.style.display = "none";
   hostPanel.style.display = "block";
-  refreshHost();
+  void refreshHost();
+  scheduleHostPoll();
 }
 
 document.getElementById("pin-btn").onclick = () => {
@@ -79,6 +83,12 @@ document.getElementById("reset-btn").onclick = async () => {
 
 async function refreshHost() {
   if (!hostPin) return;
+  if (hostRefreshRunning) {
+    hostRefreshQueued = true;
+    return;
+  }
+
+  hostRefreshRunning = true;
   try {
     const data = await apiGet();
     const currentPhase = data.state.phase || "lobby";
@@ -157,7 +167,35 @@ async function refreshHost() {
     }
   } catch (err) {
     statusEl.textContent = "Error de conexión";
+  } finally {
+    hostRefreshRunning = false;
+    if (hostRefreshQueued) {
+      hostRefreshQueued = false;
+      void refreshHost();
+    }
   }
 }
 
-setInterval(refreshHost, 2500);
+// El panel docente no necesita consultar varias veces por segundo.
+function scheduleHostPoll() {
+  clearTimeout(hostPollTimer);
+  if (!hostPin || document.hidden) return;
+
+  const delay = 3500 + Math.floor(Math.random() * 1000);
+  hostPollTimer = setTimeout(async () => {
+    await refreshHost();
+    scheduleHostPoll();
+  }, delay);
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    clearTimeout(hostPollTimer);
+    hostPollTimer = null;
+  } else if (hostPin) {
+    void refreshHost();
+    scheduleHostPoll();
+  }
+});
+
+scheduleHostPoll();
