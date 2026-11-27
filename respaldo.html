@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Desafío Relámpago</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0b0f19;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .box {
+      width: 100%;
+      max-width: 480px;
+      background: #131b2e;
+      border: 2px solid #00f5d4;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 0 25px rgba(0, 245, 212, 0.15);
+    }
+    h1 { font-size: 1.8rem; color: #00f5d4; text-align: center; margin-bottom: 10px; }
+    p { color: #cbd5e1; text-align: center; margin-bottom: 18px; }
+    input {
+      width: 100%; padding: 14px; border-radius: 12px; border: 2px solid #334155;
+      background: #0b0f19; color: #fff; font-size: 1.1rem; margin-bottom: 14px; text-align: center;
+    }
+    .btn {
+      width: 100%; padding: 14px; border-radius: 12px; border: none;
+      background: #00f5d4; color: #0b0f19; font-size: 1.1rem; font-weight: 800; cursor: pointer;
+    }
+    .hud {
+      display: flex; justify-content: space-between; font-weight: 700;
+      margin-bottom: 14px; color: #9b5de5; font-size: 0.95rem;
+    }
+    .timer-bar { height: 8px; background: #1e293b; border-radius: 99px; overflow: hidden; margin-bottom: 18px; }
+    .timer-fill { height: 100%; background: #00f5d4; width: 100%; transition: width 0.1s linear; }
+    .question { font-size: 1.25rem; font-weight: 700; margin-bottom: 18px; text-align: center; }
+    .opt {
+      display: block; width: 100%; padding: 14px; margin-bottom: 10px; border-radius: 12px;
+      border: 2px solid #334155; background: #0b0f19; color: #fff; font-size: 1rem;
+      font-weight: 600; cursor: pointer; text-align: left;
+    }
+    .opt.correct { background: #16a34a; border-color: #4ade80; }
+    .opt.wrong { background: #dc2626; border-color: #f87171; }
+    .score-big { font-size: 3.2rem; font-weight: 900; color: #00f5d4; text-align: center; margin: 10px 0; }
+    .rank {
+      background: #9b5de5; color: #fff; padding: 8px 16px; border-radius: 99px;
+      display: inline-block; font-weight: 700; margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="box" id="screen"></div>
+
+  <script>
+    const QUESTIONS = [
+      { q: "¿Cuál fue el primer video subido a YouTube en 2005?", c: "Me at the zoo", w: ["Charlie bit my finger", "Gangnam Style"] },
+      { q: "¿Qué significan las siglas Wi-Fi?", c: "No significan nada (es una marca)", w: ["Wireless Fidelity", "Wide Frequency"] },
+      { q: "¿Cuántos corazones tiene un pulpo?", c: "3 corazones", w: ["1 corazón", "5 corazones"] },
+      { q: "¿En qué año se lanzó el primer iPhone?", c: "2007", w: ["2005", "2009"] },
+      { q: "¿Cuál es el planeta más caliente del sistema solar?", c: "Venus", w: ["Mercurio", "Marte"] },
+      { q: "¿Qué tecla se usa junto con Ctrl para deshacer una acción?", c: "Z", w: ["X", "Y"] },
+      { q: "¿De qué color era originalmente el personaje Mario (1981)?", c: "Overol rojo y camisa azul", w: ["Todo verde", "Overol azul y camisa roja"] },
+      { q: "¿Cuál es el animal terrestre más rápido del mundo?", c: "Guepardo", w: ["Halcón peregrino", "León"] }
+    ];
+
+    const screen = document.getElementById("screen");
+    let player = "", idx = 0, score = 0, hits = 0, timer = null, timeLeft = 15, locked = false;
+
+    function showStart() {
+      screen.innerHTML = `
+        <h1>Desafío Relámpago</h1>
+        <p>8 preguntas contrarreloj. Cuanto más rápido acertás, más puntos sumás.</p>
+        <input id="pname" placeholder="Tu nombre" maxlength="20" value="${player}" />
+        <button class="btn" onclick="startGame()">JUGAR</button>
+      `;
+    }
+
+    function startGame() {
+      player = document.getElementById("pname").value.trim() || "Jugador";
+      idx = 0; score = 0; hits = 0;
+      nextQuestion();
+    }
+
+    function nextQuestion() {
+      if (idx >= QUESTIONS.length) return showEnd();
+      locked = false;
+      timeLeft = 15;
+      const item = QUESTIONS[idx];
+      const opts = [
+        { text: item.c, ok: true },
+        { text: item.w[0], ok: false },
+        { text: item.w[1], ok: false }
+      ].sort(() => Math.random() - 0.5);
+
+      screen.innerHTML = `
+        <div class="hud">
+          <span>Ronda ${idx + 1}/${QUESTIONS.length}</span>
+          <span>Puntos: ${score}</span>
+        </div>
+        <div class="timer-bar"><div class="timer-fill" id="tfill"></div></div>
+        <div class="question">${item.q}</div>
+        <div id="opts">
+          ${opts.map((o, i) => `<button class="opt" data-ok="${o.ok}" onclick="pick(this, ${o.ok})">${o.text}</button>`).join("")}
+        </div>
+      `;
+
+      clearInterval(timer);
+      timer = setInterval(() => {
+        timeLeft -= 0.1;
+        const fill = document.getElementById("tfill");
+        if (fill) fill.style.width = Math.max(0, (timeLeft / 15) * 100) + "%";
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          pick(null, false);
+        }
+      }, 100);
+    }
+
+    function pick(btn, ok) {
+      if (locked) return;
+      locked = true;
+      clearInterval(timer);
+
+      document.querySelectorAll(".opt").forEach((b) => {
+        if (b.dataset.ok === "true") b.classList.add("correct");
+      });
+
+      if (ok && btn) {
+        hits++;
+        score += 100 + Math.round(timeLeft * 10);
+      } else if (btn) {
+        btn.classList.add("wrong");
+      }
+
+      setTimeout(() => {
+        idx++;
+        nextQuestion();
+      }, 1100);
+    }
+
+    function showEnd() {
+      let badge = "A seguir practicando";
+      if (hits >= 7) badge = "Leyenda Absoluta";
+      else if (hits >= 5) badge = "Crack Total";
+      else if (hits >= 3) badge = "Buen Intento";
+
+      screen.innerHTML = `
+        <div style="text-align:center;">
+          <p style="margin-bottom:4px;">Resultado de <strong>${player}</strong></p>
+          <div class="score-big">${score} pts</div>
+          <div class="rank">${badge}</div>
+          <p>Acertaste <strong>${hits} de ${QUESTIONS.length}</strong> preguntas</p>
+          <button class="btn" onclick="showStart()">Volver a jugar</button>
+        </div>
+      `;
+    }
+
+    showStart();
+  </script>
+</body>
+</html>

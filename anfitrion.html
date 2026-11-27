@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Anfitrión - Diseñemos un Juego</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container wide">
+    <header>
+      <h1>Panel del Anfitrión</h1>
+      <div id="host-status" class="badge">Cargando...</div>
+    </header>
+
+    <div id="pin-screen" class="card" style="max-width: 400px; margin: 0 auto;">
+      <h2>Acceso Docente</h2>
+      <p class="muted">Ingresá el PIN de anfitrión (por defecto: 1234).</p>
+      <input type="password" id="pin-input" placeholder="PIN" value="1234" style="margin-top: 10px;" />
+      <button class="btn-primary" id="pin-btn">Entrar al panel</button>
+    </div>
+
+    <div id="host-panel" style="display: none;">
+      <div class="stepper" id="phase-stepper"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Participantes (<span id="player-count">0</span>)</h2>
+          <div class="pill-list" id="host-players"></div>
+        </div>
+
+        <div class="card">
+          <h2>Ganadores parciales</h2>
+          <p><strong>Tema:</strong> <span id="win-topic">-</span></p>
+          <p><strong>Mecánica:</strong> <span id="win-mechanic">-</span></p>
+          <p><strong>Rondas:</strong> <span id="win-rounds">-</span></p>
+          <p><strong>Estilo:</strong> <span id="win-style">-</span></p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Votos: Tema</h2>
+          <div id="chart-topic"></div>
+        </div>
+        <div class="card">
+          <h2>Votos: Mecánica</h2>
+          <div id="chart-mechanic"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Preguntas cargadas (<span id="q-count">0</span>)</h2>
+        <div id="questions-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>Prompt generado para Claude</h2>
+        <p class="muted" style="margin-bottom: 10px;">
+          Copiá este prompt completo, pegalo en Claude para generar el <code>index.html</code> y arrastralo a <strong>Netlify Drop</strong>.
+        </p>
+        <textarea id="prompt-output" class="prompt-box" readonly></textarea>
+        <div class="row" style="margin-top: 12px;">
+          <button class="btn-primary" id="copy-prompt-btn" style="margin-top: 0;">Copiar Prompt Completo</button>
+          <button class="btn-danger" id="reset-btn">Reiniciar Sala</button>
+        </div>
+        <div id="copy-feedback" class="status-msg"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script src="anfitrion.js"></script>
+</body>
+</html>
